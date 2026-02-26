@@ -1,0 +1,104 @@
+### Global deployment settings
+[global]
+# state_file = "state.json"  # Location of state file, relative to project checkout
+
+# You can split the config into multiple files, but they will be merged literally and cannot contain duplicate sections
+# All paths are relative to the project root
+# includes = ["config/hosts.toml", "config/networks.toml"]
+
+
+### Settings for webserver
+[server]
+# port = 8000  # Which port to run webserver on
+# listen_address = "0.0.0.0"  # Address for webserver to listen on
+
+
+### Settings for Proxmox deployments
+# Supports multiple Proxmox clusters/instances. Each section must have a unique ID/name,
+# i.e. [proxmox.prod] and [proxmox.dev]
+[proxmox.main]
+# host = "192.168.1.10"  # IP/hostname of proxmox server. If cluster is used, only define one server
+# username = "somecloud@pve"  # Server username -- dedicated user in PVE realm is recommended
+# password_file = "pve-main-pw"  # Name of file with password -- must exist in .secrets and only contain plaintext
+# vmids = [400, 499]  # Range of VM IDs that somecloud is allowed to manage
+
+
+### Network definitions
+# Define the networks that can be referred to in the config. Each section must have a unique ID/name,
+# i.e. [net.public] and [net.internal].
+# Each defined network must have `bridge` and `ipv4_method` defined.
+[net.internal]
+bridge = "vlan192"  # Bridge name inside proxmox that VMs use for this network
+ipv4_method = "dhcp"  # "dhcp" or "static"
+
+[net.internal-static]
+# Network definitions can inherit from other networks. Inheritance supports multiple levels, and each lower level
+# overrides the parent levels.
+template = "internal"  # Optional string or list of strings of network specification(s) to inherit from
+ipv4_method = "static"  # Example of overriding a field from the parent network. `bridge` remains the same as the parent
+ipv4_cidr = "192.168.1.0/24"  # Subnet for this network, in CIDR notation
+ipv4_gateway = "192.168.1.1"  # Gateway for the network
+ipv4_range = ["192.168.1.150", "192.168.1.200"]  # Range of static IP addresses to assign to hosts
+dns = ["9.9.9.9"]  # List of DNS servers
+
+[net.internal-core]
+# This network is the same as `internal-static` but will use a separate range of addresses
+template = "internal-static"
+ipv4_range = ["192.168.1.20", "192.168.1.29"]
+
+[net.external]
+bridge = "vmbr0"
+ipv4_method = "static"
+ipv4_cidr = "203.0.113.128/26"
+ipv4_gateway = "203.0.113.129"
+# ipv4_range = []  # No automatic provisioning of IPs in this range
+dns = ["9.9.9.9"]
+
+
+### Templates
+[host.debian-133]
+description = "Base server for testing"  # Optional description of the template
+is_template = true  # Host templates are treated as abstract and are not provisioned
+disk = "200G"  # Size of the primary drive
+# Interfaces must be named as /net\d+/ - i.e. net0, net1, net245 etc.
+net0 = "internal"  # The name of the network to use for this host
+ram_mb = 8192  # Assigned RAM size, in MiB
+cpu_cores = 4  # Number of vCPUs
+
+[host.debian-133-smol]
+template = "debian-133"  # As with network, all host definitions can recursively inherit parameters
+is_template = true
+description = "Tiny Debian server"
+net0 = "internal-static"  # Network is overridden
+
+[host.debian-133-core]
+template = "debian-133"
+is_template = true
+description = "Tiny debian server for core services"
+net0 = "internal-core"  # Network overridden here as well
+
+
+### Hosts
+[host.jumphost]
+template = "debian-133-core"  # Reference a host template
+net1 = "external"  # Attach secondary interface
+net0_ipv4_address = "192.168.1.2"  # Parameters for an interface network can be overriden, prefixed by the interface
+net0_ipv4_gateway =  # Do not set gateway for this interface, forcing it to be local only
+net1_ipv4_address = "203.0.113.142"  # Set specific IP address on this interface
+
+# Add three worker hosts based on debian-133 template (IP via DHCP)
+[host.worker-1]
+template = "debian-133"
+
+[host.worker-2]
+template = "debian-133"
+
+[host.worker-3]
+template = "debian-133"
+
+# Add two infra nodes with static IPs (assigned by somecloud)
+[host.infra-1]
+template = "debian-133-smol"
+
+[host.infra-2]
+template = "debian-133-smol"
