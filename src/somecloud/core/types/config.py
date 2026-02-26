@@ -1,10 +1,35 @@
-import tomllib
+import os
 import re
+import tomllib
+from pathlib import Path
 from ipaddress import IPv4Network, IPv4Address
 from typing import Literal, NamedTuple
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, model_validator, SecretStr
 
+from ..root_settings import SECRET_DIR
+
+
+class VMIDRange(NamedTuple):
+    first: int
+    last: int
+
+
+class Proxmox(BaseModel):
+    host: str
+    username: str
+    password_file: str
+    password: SecretStr | None = None
+    vmids: VMIDRange
+
+    @model_validator(mode="after")
+    def read_password(self) -> Self:
+        file_path = os.path.join(SECRET_DIR, self.password_file)
+        if not os.path.isfile(file_path):
+            raise ValueError("Password does not exist in secrets dir")
+        with open(file_path) as f:
+            self.password = SecretStr(f.read().strip("\n"))
+        return self
 
 class IPv4Range(NamedTuple):
     first: IPv4Address
@@ -14,6 +39,7 @@ class IPv4Range(NamedTuple):
 class Net(BaseModel):
     bridge: str
     ipv4_method: Literal["static", "dhcp"]
+    ipv4_address: IPv4Address | None = None
     ipv4_gateway: IPv4Address | None = None
     ipv4_cidr: IPv4Network | None = None
     ipv4_range: IPv4Range | None = None
@@ -26,7 +52,7 @@ class BaseHost(BaseModel):
     disk: str
     ram_mb: int
     cpu_cores: int
-    interfaces: list[HostInterface] = None
+    interfaces: list[HostInterface] = []
     raw_net_config: dict = Field(default={})
 
     @model_validator(mode="before")
@@ -128,6 +154,8 @@ class Config(BaseModel):
     nets: dict[str, Net] = Field(alias="net")
     hosts: HostList = Field(alias="host")
 
+    proxmox: dict[str, Proxmox] = {}
+
     @model_validator(mode="before")
     @classmethod
     def move_global_out(cls, data: Any) -> Any:
@@ -157,3 +185,19 @@ class Config(BaseModel):
                 _net.update(net)
                 data["net"][netname] = _net
         return data
+
+    @model_validator(mode="after")
+    def populate_host_interfaces(self) -> Self:
+        for host in self.hosts.hosts:
+            for int_name, data in host.raw_net_config.items():
+                net_name = data.get("net", "")
+                if not net_name:
+                    raise ValueError("No network set for interface")
+                net = self.nets.get(net_name, None)
+                if not net:
+                    raise ValueError("Network is not defined")
+                int_spec = net.model_dump()
+                int_spec.update(data)
+                int_spec.pop("net")  # avoid using "net" when we have a rendered interface
+                host.interfaces.append(HostInterface(interface=int_name, **int_spec))
+        return self
