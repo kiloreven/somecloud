@@ -1,0 +1,2 @@
+class Subnet(BaseModel):
+

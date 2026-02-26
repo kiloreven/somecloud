@@ -13,6 +13,7 @@ dependencies = [
     "proxmoxer>=2.2.0",
     "pydantic>=2.12.5",
     "pydantic-extra-types>=2.11.0",
+    "pynetbox>=7.6.1",
     "requests>=2.32.5",
     "rich>=14.3.3",
 ]
