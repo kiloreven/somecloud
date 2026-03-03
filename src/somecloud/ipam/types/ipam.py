@@ -1,5 +1,7 @@
 from datetime import datetime
-from pydantic import BaseModel
+from pydantic import BaseModel, IPvAnyNetwork
+
+from .utils import CustomFieldModel
 
 
 class ValueLabelField(BaseModel):
@@ -26,13 +28,13 @@ class StubRole(StubBase):
 class StubVRF(StubBase):
     rd: str | None
 
-class Prefix(BaseModel):
+class Prefix(CustomFieldModel):
     id: int
     url: str
     display_url: str
     display: str
     family: ValueLabelField
-    prefix: str
+    prefix: IPvAnyNetwork
     vrf: StubVRF | None = None
     scope_type: str | None = None
     scope_id: int | None = None

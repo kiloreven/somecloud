@@ -1,6 +1,6 @@
 import tomllib
 
-from .root_settings import CONFIG_PATH
+from .root_settings import PATHS
 
 def _get_config_data(path):
     with open(path, "rb") as f:
@@ -33,15 +33,11 @@ class LazyConfig(object):
         """
         Re-initialize self when attributes are accessed
         """
-        print("Loading settings")
         if getattr(cls, "_initialized", False):
-            print("Already loaded")
             return
         from .types.config import Config
-        cls._wrapped = Config(**_get_config_data(CONFIG_PATH))
-        # super(cls, Config).__init__(cls.__instance__, **_get_config_data(CONFIG_PATH))
+        cls._wrapped = Config(**_get_config_data(PATHS["CONFIG_PATH"]))
         cls._initialized = True
-        print("Settings loaded")
 
 
 conf = LazyConfig()

@@ -3,7 +3,6 @@ from typing import NamedTuple
 
 from pydantic import BaseModel, model_validator, SecretStr
 
-from somecloud.core.root_settings import SECRET_DIR
 from somecloud.core.types.utils import secretstr_from_file
 
 
