@@ -66,7 +66,7 @@ class Config(BaseModel):
     @classmethod
     def inject_netbox_names(cls, data: Any) -> Any:
         if isinstance(data, dict):
-            for name, config in data["netbox"].items():
+            for name, config in data.get("netbox", {}).items():
                 data["netbox"][name]["instance_name"] = name
         return data
 

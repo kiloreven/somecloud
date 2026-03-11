@@ -21,7 +21,7 @@ class CustomField(BaseModel):
         multiselect = "multiselect"  # Multiple selection
         object = "object"  # Object
         multiobject = "multiobject"  # Multiple objects
-    
+
     class FilterLogic(str, Enum):
         disabled = "disabled"
         loose = "loose"

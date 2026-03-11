@@ -8,61 +8,62 @@ from .service.config import list_instances, first_instance
 from .service.setup import setup_netbox
 from .types.extras import CustomFieldList
 from .types.ipam import PrefixList
+from ..core import msg
+from ..core.utils import get_ctx
 
 
 class CTX_KEYS:
     instance = "NETBOX_INSTANCE"
     conf = "NETBOX_CONF"
     client = "NETBOX_CLIENT"
-    table = "SHOW_TABLE"
+    raw = "SHOW_TABLE"
+
 
 @click.group()
-@click.option(
-    "--instance",
-    type=click.Choice(choices=list_instances()), default=first_instance()
-)
-@click.pass_context
-def cli(ctx, instance):
-    ctx.ensure_object(dict)
-    ctx.obj[CTX_KEYS.instance] = instance
-    ctx.obj[CTX_KEYS.client] = NetboxAPI.from_config(instance)
+@click.option("-i", "--instance", type=click.Choice(choices=list_instances()), default=first_instance())
+def cli(instance):
+    ctx = get_ctx()
+    ctx[CTX_KEYS.instance] = instance
+    ctx[CTX_KEYS.client] = NetboxAPI.from_config(instance)
+    msg.info(f"\n# Current Netbox instance: {instance} #")
 
 
 @cli.command()
 @click.option("--commit", is_flag=True)
-@click.pass_context
-def setup(ctx, commit: bool):
-    instance_name = ctx.obj[CTX_KEYS.instance]
-    client = ctx.obj[CTX_KEYS.client]
-    print("Commit:", commit)
+def setup(commit: bool):
+    ctx = get_ctx()
+    instance_name = ctx[CTX_KEYS.instance]
+    client = ctx[CTX_KEYS.client]
     setup_netbox(instance_name, client, commit=commit)
+    if not commit:
+        msg.warning('Changes are not committed. Re-run with "--commit" to apply changes.')
+
 
 ### Show
 @cli.group()
-@click.option("--table/--no-table", type=bool, default=True)
-@click.pass_context
-def show(ctx, table):
-    ctx.ensure_object(dict)
-    ctx.obj[CTX_KEYS.table] = table
+@click.option("-r", "--raw", is_flag=True)
+def show(raw):
+    ctx = get_ctx()
+    ctx[CTX_KEYS.raw] = raw
+
 
 @show.command()
-@click.pass_context
-def prefixes(ctx):
-    client = ctx.obj[CTX_KEYS.client]
-    prefixes = client.get_prefixes()
-    if ctx.obj[CTX_KEYS.table]:
-        _table = tables.prefixes(prefixes)
-        print(_table)
-    else:
-        prefix_list = PrefixList(prefixes=list(prefixes))
+def prefixes():
+    ctx = get_ctx()
+    client = ctx[CTX_KEYS.client]
+    _prefixes = client.get_prefixes()
+    if ctx[CTX_KEYS.raw]:
+        prefix_list = PrefixList(prefixes=list(_prefixes))
         rprint(prefix_list.model_dump(exclude_none=True))
+    else:
+        _table = tables.prefixes(_prefixes)
+        click.echo(_table, color=True)
+
 
 @show.command()
-@click.pass_context
-def custom_fields(ctx):
-    client = ctx.obj[CTX_KEYS.client]
-    custom_fields = client.get_custom_fields()
-    custom_field_list = CustomFieldList(custom_fields=list(custom_fields))
+def custom_fields():
+    ctx = get_ctx()
+    client = ctx[CTX_KEYS.client]
+    _custom_fields = client.get_custom_fields()
+    custom_field_list = CustomFieldList(custom_fields=list(_custom_fields))
     rprint(custom_field_list.model_dump(exclude_none=True))
-
-

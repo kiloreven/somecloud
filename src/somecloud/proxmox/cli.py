@@ -1,13 +1,12 @@
 import click
-from proxmoxer import ProxmoxAPI
 
 from rich import print as rprint
-from prettytable.colortable import ColorTable
 
-from somecloud.core import conf
+from somecloud.core import conf, msg
 from .client import ProxAPI
 from .service import tables
 from .service.config import list_instances, first_instance
+
 
 class CTX_KEYS:
     instance = "PROXMOX_INSTANCE"
@@ -16,18 +15,15 @@ class CTX_KEYS:
     table = "SHOW_TABLE"
 
 
-
 @click.group()
-@click.option(
-    "--instance",
-    type=click.Choice(choices=list_instances()), default=first_instance()
-)
+@click.option("-i", "--instance", type=click.Choice(choices=list_instances()), default=first_instance())
 @click.pass_context
 def cli(ctx, instance: str):
     ctx.ensure_object(dict)
     ctx.obj[CTX_KEYS.instance] = instance
     ctx.obj[CTX_KEYS.conf] = _conf = conf.proxmox[instance]
     ctx.obj[CTX_KEYS.client] = ProxAPI.from_config(_conf)
+    msg.info(f"\n# Current Proxmox instance: {instance} #")
 
 
 ### Show
@@ -58,6 +54,7 @@ def vms(ctx):
     else:
         rprint(_vms)
 
+
 @show.command()
 @click.pass_context
 def nodes(ctx):
@@ -68,6 +65,7 @@ def nodes(ctx):
         print(_table)
     else:
         rprint(_nodes)
+
 
 @show.command()
 @click.pass_context

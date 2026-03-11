@@ -10,6 +10,8 @@ from somecloud.cli import cli
 if __name__ == "__main__":
     cli()
 
+_cli = cli
+
 # import tomllib
 
 # import click

@@ -16,7 +16,8 @@
 ### Settings for Proxmox deployments
 # Supports multiple Proxmox clusters/instances. Each section must have a unique ID/name,
 # i.e. [proxmox.prod] and [proxmox.dev]
-[proxmox.main]
+
+# [proxmox.main]
 # host = "192.168.1.10"  # IP/hostname of proxmox server. If cluster is used, only define one server
 # username = "somecloud@pve"  # Server username -- dedicated user in PVE realm is recommended
 # password_file = "pve-main-pw"  # Name of file with password -- must exist in .secrets and only contain plaintext
@@ -83,7 +84,7 @@ net0 = "internal-core"  # Network overridden here as well
 template = "debian-133-core"  # Reference a host template
 net1 = "external"  # Attach secondary interface
 net0_ipv4_address = "192.168.1.2"  # Parameters for an interface network can be overriden, prefixed by the interface
-net0_ipv4_gateway =  # Do not set gateway for this interface, forcing it to be local only
+net0_ipv4_gateway =  ""  # Do not set gateway for this interface, forcing it to be local only
 net1_ipv4_address = "203.0.113.142"  # Set specific IP address on this interface
 
 # Add three worker hosts based on debian-133 template (IP via DHCP)

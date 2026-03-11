@@ -8,6 +8,7 @@ class ValueLabelField(BaseModel):
     value: int | str
     label: str
 
+
 class StubBase(BaseModel):
     # snubbelrisk
     id: int
@@ -16,17 +17,22 @@ class StubBase(BaseModel):
     name: str
     description: str = ""
 
+
 class StubVLAN(StubBase):
     vid: int
+
 
 class StubScope(StubBase):
     slug: str
 
+
 class StubRole(StubBase):
     slug: str
 
+
 class StubVRF(StubBase):
     rd: str | None
+
 
 class Prefix(CustomFieldModel):
     id: int
@@ -52,6 +58,7 @@ class Prefix(CustomFieldModel):
     created: datetime
     last_updated: datetime
     children: int = 0
+
 
 class PrefixList(BaseModel):
     prefixes: list[Prefix]

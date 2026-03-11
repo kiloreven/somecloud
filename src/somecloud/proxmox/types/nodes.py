@@ -40,7 +40,7 @@ class VM(BaseModel):
     netout: ByteSize
     pid: int | None = None
     # Stats host
-    memhost: ByteSize
+    memhost: ByteSize | None = None
     # Warnings
     pressurecpufull: int | None = None
     pressurecpusome: int | None = None
